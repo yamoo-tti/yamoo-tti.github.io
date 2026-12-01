@@ -1551,7 +1551,9 @@
   ["coupon_x", "signup_coupon", "t_silver_amt", "t_gold_amt", "t_vip_amt"].forEach(k => { const i = $("#shopForm")[k]; if (i) i.addEventListener("input", tierHint); });
   async function loadShop() {
     const f = $("#shopForm");
-    const { data, error } = await sb.from("shop_info").select("*").eq("id", 1).maybeSingle();
+    // 사장님 연락처 칸은 외부에서 못 읽게 막혀 있어서(shop-info-private.sql) 관리자 전용 함수로 읽음 · SQL 실행 전이면 예전 방식
+    let { data, error } = await sb.rpc("admin_shop_info").maybeSingle();
+    if (error) ({ data, error } = await sb.from("shop_info").select("*").eq("id", 1).maybeSingle());
     if (error || !data) { $("#shopMeta").textContent = "설정 테이블이 없어요 · order-sms.sql 을 먼저 실행해 주세요"; f.querySelector("[type=submit]").disabled = true; return; }
     SHOP_FIELDS.forEach(k => { f[k].value = data[k] ?? ""; });
     f.sms_enabled.checked = !!data.sms_enabled;
