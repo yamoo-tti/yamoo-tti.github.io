@@ -318,7 +318,17 @@
     else if (has("facebook") || ref === "l.facebook.com" || ref === "m.facebook.com") src = "facebook";
     else if (has("youtube") || ref.includes("youtu.be")) src = "youtube";
     else if (ref && ref !== location.hostname) src = "other";
-    const dev = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "pc";
+    // 앱 안 브라우저(인스타·쓰레드·카톡·네이버 앱 등)는 어디서 왔는지(referrer)를 안 보내는 경우가 많아서
+    //   '직접 방문'으로 잡히지 않게 앱 이름으로 한 번 더 구분 (Threads 앱은 이름이 Barcelona)
+    if (src === "direct") {
+      const ua = navigator.userAgent;
+      if (/Instagram/i.test(ua)) src = "instagram";
+      else if (/Barcelona/i.test(ua)) src = "threads";
+      else if (/KAKAOTALK/i.test(ua)) src = "kakao";
+      else if (/NAVER\(inapp/i.test(ua)) src = "naver";
+      else if (/FBAN|FBAV/i.test(ua)) src = "facebook";
+    }
+    const dev =/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "pc";
     sb.rpc("track_visit", { p_source: src, p_device: dev }).then(() => {}, () => {});
   }
   trackVisit();
