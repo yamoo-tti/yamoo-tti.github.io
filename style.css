@@ -1183,3 +1183,6 @@ ul, ol { padding: 0; list-style: none; }
 .giftopt input:not([type=checkbox]), .giftopt textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
 .giftopt__tip { white-space: normal; overflow-wrap: anywhere; }
 .giftopt__tip { font-size: 12.5px; color: var(--ink-2); background: var(--tint); padding: 8px 10px; border-radius: 4px; }
+.home-rv__insta { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.store__insta { color: var(--gold-2); font-weight: 500; }
+.store__insta:hover { text-decoration: underline; }
