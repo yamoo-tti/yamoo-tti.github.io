@@ -250,7 +250,46 @@ function renderFeature(key) {
   cart.dataset.cart = orderKey(p); buy.dataset.order = orderKey(p); f("info").dataset.info = orderKey(p);
   cart.disabled = buy.disabled = !!p.sold_out;
   buy.textContent = p.sold_out ? "품절" : "바로 구매";
+  delete buy.dataset.deal;
+  if (key === "bean") renderDeal(f, p, price);
 }
+
+/* ---------- 콩알금 하루 한정 특가 (bean-deal.sql · 관리자 > 시세 설정 '콩알금 한정 특가') ----------
+   일반가 = 원가 기준 가격 + 추가 금액 · 하루 N개는 '특가로 구매'하면 추가 금액만큼 할인 (콩알금 전체 합쳐서 · 1인 하루 M개)
+   남은 수량은 절반 이상 팔렸을 때부터 보여 줌 · 다 팔리면 '오늘 특가 마감' */
+const KAKAO_FRIEND = "https://pf.kakao.com/_yvxhxeX/friend";
+async function loadDeal() {
+  const sb = window.YAMOO.sb;
+  if (!sb) return;
+  const { data, error } = await sb.rpc("bean_deal_status");
+  state.deal = !error && data && data.on ? data : null; // SQL 실행 전이거나 꺼져 있으면 특가 없음
+  if (state.domestic) renderFeature("bean");
+}
+function renderDeal(f, p, price) {
+  const box = f("deal"), d = state.deal;
+  if (!box) return;
+  const open = d && !p.sold_out && price != null;
+  box.hidden = !open;
+  if (!open) return;
+  const buy = f("buy"), dealPrice = price - d.add;
+  if (d.left > 0) {
+    const hot = d.left <= d.qty / 2;
+    box.className = "bean__deal";
+    box.innerHTML = `<p><b>오늘의 한정 특가</b> 하루 ${d.qty}개 · 1인 ${d.per}개${hot ? ` <em>마감 임박 · ${d.left}개 남음</em>` : ""}</p>`;
+    f("price").innerHTML = d.strike
+      ? `<s>${won(price)}</s> ${won(dealPrice)}<small class="bean__off">${won(d.add)} 할인</small>`
+      : `${won(dealPrice)}<small class="bean__off">오늘 한정가 · 일반가 ${won(price)}</small>`;
+    buy.textContent = "특가로 구매";
+    buy.dataset.deal = "1";
+  } else {
+    box.className = "bean__deal is-closed";
+    box.innerHTML = `<p><b>오늘 특가 마감</b> 다음 특가는 다음 영업일 오전 9시에 열려요 · 지금은 일반가로 살 수 있어요</p><a href="${KAKAO_FRIEND}" target="_blank" rel="noopener">카톡 채널 추가하고 특가 소식 받기</a>`;
+  }
+}
+window.SHOP.deal = () => state.deal;
+window.SHOP.reloadDeal = loadDeal;
+loadDeal();
+setInterval(loadDeal, 60000);
 const renderFeatures = () => Object.keys(FEATURES).forEach(renderFeature);
 const featKey = el => { const b = el.closest("[data-feature]"); return b && b.dataset.feature; };
 document.addEventListener("click", e => {
@@ -436,7 +475,7 @@ document.addEventListener("click", e => {
   if (ord) {
     const key = ord.dataset.order;
     const p = key.startsWith("idx:") ? state.products[+key.slice(4)] : window.SHOP.find(key);
-    if (p && window.openOrder) window.openOrder(p);
+    if (p && window.openOrder) window.openOrder(p, { deal: ord.dataset.deal === "1" });
     return;
   }
   const c = e.target.closest("[data-cart]");

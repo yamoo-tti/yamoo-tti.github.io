@@ -61,6 +61,7 @@
     Object.keys(DEFAULT_SETTINGS).forEach(k => { if (data[k] != null) s[k] = Number(data[k]); });
     if (data.cost_add_999 != null) s.cost_add_999 = Number(data.cost_add_999);
     if (data.cost_add_9999 != null) s.cost_add_9999 = Number(data.cost_add_9999);
+    if (data.bean_add != null) s.bean_add = Number(data.bean_add); // 콩알금 일반가 추가 금액 (bean-deal.sql)
     return s;
   }
 
@@ -110,6 +111,7 @@
     return {
       sup: live.sup || null,
       costAdd: { 999: s.cost_add_999 ?? 1000, 9999: s.cost_add_9999 ?? 2000 },
+      beanAdd: s.bean_add || 0,
       base: { gold, pt, ag },
       items: [
         { key: "24k", name: "순금 24K", sub: "99.99%", buy: r100(gold * (1 + s.gold_buy_pct / 100) * VAT), sell: r100(goldSell) },
@@ -128,7 +130,12 @@
   //  ※ 원가 기준 이익률(margin_pct)이 있는 상품(콩알금): 판매가 = 삼성 원가 ÷ (1 − 이익률), 1,000원 올림
   //     원가 = 삼성 100% 기준가 1g × 순금 함량 × 1.1 + 개당 추가(쓰리나인 1,000 / 포나인 2,000) — 삼성 시세가 없으면 아래 예전 식
   const up1000 = x => Math.ceil(Math.round(x) / 1000) * 1000;
+  //  ※ 콩알금 일반가 = 아래 가격 + 일반가 추가 금액(bean_add) · 하루 한정 특가는 그만큼 할인 (bean-deal.sql)
   function productPrice(p, d) {
+    const b = basePrice(p, d);
+    return b != null && isBean(p) && d.beanAdd ? b + d.beanAdd : b;
+  }
+  function basePrice(p, d) {
     const g = key => d.items.find(i => i.key === key);
     const w = Number(p.weight_g), l = Number(p.labor || 0);
     const m = p.margin_pct === "" || p.margin_pct == null ? null : Number(p.margin_pct);

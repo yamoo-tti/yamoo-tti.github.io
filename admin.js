@@ -1418,6 +1418,8 @@
   let liveCache = null;
   const COST_ADD = ["cost_add_999", "cost_add_9999"];
   let hasCostAdd = false, costAdd = { 999: 1000, 9999: 2000 };
+  const DEAL_NUM = ["bean_add", "bean_deal_qty", "bean_deal_per"];
+  let hasDeal = false;
   async function loadPrice() {
     const f = $("#settingsForm");
     const { data, error } = await sb.from("price_settings").select("*").eq("id", 1).maybeSingle();
@@ -1428,6 +1430,16 @@
     hasCostAdd = !!data && "cost_add_999" in data;
     $("#costAddSet").hidden = !hasCostAdd;
     if (hasCostAdd) { COST_ADD.forEach(k => { f[k].value = data[k]; }); costAdd = { 999: Number(data.cost_add_999), 9999: Number(data.cost_add_9999) }; }
+    // 콩알금 한정 특가 (bean-deal.sql 실행 전이면 칸을 숨김)
+    hasDeal = !!data && "bean_deal_qty" in data;
+    $("#dealSet").hidden = !hasDeal;
+    if (hasDeal) {
+      DEAL_NUM.forEach(k => { f[k].value = data[k]; });
+      f.bean_deal_strike.checked = !!data.bean_deal_strike;
+      sb.rpc("bean_deal_status").then(({ data: st }) => {
+        $("#dealToday").textContent = st ? (st.on ? `오늘 특가 ${st.sold} / ${st.qty}개 판매 (입금 대기 포함) · 남은 ${st.left}개` : "지금은 특가가 꺼져 있어요") : "";
+      });
+    }
     $("#settingsMeta").textContent = data ? `최종 수정 ${fmtDate(data.updated_at)}` : "";
     try { liveCache = await fetchLive(); } catch { liveCache = null; }
     preview();
@@ -1623,6 +1635,13 @@
     btn.disabled = true;
     const f = e.target, extra = {};
     if (hasCostAdd) COST_ADD.forEach(k => { const v = parseFloat(f[k].value); extra[k] = isNaN(v) || v < 0 ? (k === "cost_add_999" ? 1000 : 2000) : Math.round(v); });
+    if (hasDeal) {
+      const n = (k, min, max, def) => { const v = parseInt(f[k].value, 10); return isNaN(v) ? def : Math.min(max, Math.max(min, v)); };
+      extra.bean_add = n("bean_add", 0, 100000, 0);
+      extra.bean_deal_qty = n("bean_deal_qty", 0, 100, 0);
+      extra.bean_deal_per = n("bean_deal_per", 1, 10, 1);
+      extra.bean_deal_strike = f.bean_deal_strike.checked;
+    }
     const { error } = await sb.from("price_settings").update({ ...readSettings(), ...extra, updated_at: new Date().toISOString(), updated_by: me.id }).eq("id", 1);
     btn.disabled = false;
     if (error) return fail(error);

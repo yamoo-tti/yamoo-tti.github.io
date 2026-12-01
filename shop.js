@@ -226,6 +226,7 @@
   };
   function renderBnf(form) {
     const box = bnfBox(form);
+    if (form === orderForm && curDeal) { box.innerHTML = `<p class="bnf__hint">특가로 주문할 때는 쿠폰을 함께 쓸 수 없어요.</p>`; return; }
     if (!bnf) {
       const c = bnfCfg;
       const perks = c ? [c.signup_coupon > 0 ? `가입하면 ${won(c.signup_coupon)} 쿠폰` : "", c.tier_rule ? "구매할수록 등급업 쿠폰" : "", c.review_event && c.review_coupon > 0 ? `후기 쓰면 ${won(c.review_coupon)} 쿠폰` : ""].filter(Boolean) : [];
@@ -280,6 +281,10 @@
   const syncReceive = bindWhen(orderForm, "receive");
   const syncOrderReceipt = bindReceipt(orderForm);
   let current = null;
+  let curDeal = false; // 콩알금 '특가로 구매'로 연 주문 (bean-deal.sql)
+  const dealNow = () => (window.SHOP && window.SHOP.deal && window.SHOP.deal()) || null;
+  // 이 주문에서 특가로 사는 개수 (1인 한도·남은 수량 안에서) — 서버 submit_order 와 같은 규칙
+  const dealQty = qty => { const d = dealNow(); return curDeal && d ? Math.max(0, Math.min(qty, d.per, d.left)) : 0; };
   let orderOpts = $("#orderOpts");
   if (!orderOpts) { orderOpts = document.createElement("div"); orderOpts.id = "orderOpts"; orderOpts.className = "order-opts"; $("#orderInfo").before(orderOpts); }
 
@@ -288,25 +293,31 @@
     const pk = pickOf(orderForm), unit = unitOf(current, pk);
     optNote(orderOpts, current, pk);
     const fee = orderForm.receive.value === "delivery" ? Number(shopInfo.delivery_fee) || 0 : 0;
-    const b = calcBnf(orderForm, unit ? unit * qty : null, unit && coupOk(current) ? unit * qty : 0), disc = b.cdisc + b.pts;
+    const b = curDeal ? { coupon: null, cdisc: 0, pts: 0 } : calcBnf(orderForm, unit ? unit * qty : null, unit && coupOk(current) ? unit * qty : 0), disc = b.cdisc + b.pts;
     orderForm._bnf = b;
-    $("#orderTotal").innerHTML = unit ? won(unit * qty - disc + fee) + [fee ? `택배비 ${won(fee)} 포함` : "", disc ? `할인 ${won(disc)} 적용` : ""].filter(Boolean).map(t => `<small>${t}</small>`).join("") : "매장 문의";
-    return unit ? unit * qty - disc + fee : null;
+    const dq = unit ? dealQty(qty) : 0, ddisc = dq * ((dealNow() || {}).add || 0);
+    $("#orderTotal").innerHTML = unit ? won(unit * qty - ddisc - disc + fee) + [fee ? `택배비 ${won(fee)} 포함` : "", ddisc ? `오늘 한정 특가 할인 ${won(ddisc)}${dq < qty ? ` (${dq}개)` : ""}` : "", disc ? `할인 ${won(disc)} 적용` : ""].filter(Boolean).map(t => `<small>${t}</small>`).join("") : "매장 문의";
+    return unit ? unit * qty - ddisc - disc + fee : null;
   }
   orderForm.addEventListener("change", e => {
     if (e.target.name === "eng_on") return syncEngrave(orderOpts, true);
     if (["receive", "opt_addon", "opt_size", "coupon"].includes(e.target.name)) updateTotal();
   });
 
-  window.openOrder = function (p) {
+  window.openOrder = function (p, o = {}) {
     if (!sb || !p.id) { toast(`전화로 주문해 주세요 · ${PHONE}`); return; }
     window.YAMOO.trackView(p.id);
     current = p;
+    const d = dealNow();
+    curDeal = !!(o.deal && d && d.left > 0 && Y.isBean(p));
     const unit = window.SHOP.price(p);
     const name = p.kind === "zodiac" ? `GBK 카드형 골드바 1g (${p.name})` : p.name;
+    const priceTxt = !unit ? "가격 매장 문의"
+      : curDeal ? (d.strike ? `<s>${won(unit)}</s> <b>${won(unit - d.add)}</b> / 개 · 오늘 한정 특가 (1인 ${d.per}개)` : `오늘 한정가 <b>${won(unit - d.add)}</b> / 개 (1인 ${d.per}개) · 일반가 ${won(unit)}`)
+      : won(unit) + " / 개 · 현재 시세 기준";
     $("#orderItem").innerHTML = `
       <img src="${esc(/^https?:/.test(p.img || "") ? p.img : "images/" + (p.img || "bar-close.jpg"))}" alt="">
-      <div><b>${esc(name)}</b><span>${unit ? won(unit) + " / 개 · 현재 시세 기준" : "가격 매장 문의"}</span>${(lt => lt ? `<em class="lead${lt.slow ? " is-slow" : ""}">${esc(lt.text)}</em>` : "")(Y.leadTime(p))}</div>`;
+      <div><b>${esc(name)}</b><span>${priceTxt}</span>${(lt => lt ? `<em class="lead${lt.slow ? " is-slow" : ""}">${esc(lt.text)}</em>` : "")(Y.leadTime(p))}</div>`;
     $("#orderInfo").open = false;
     $("#orderInfoBody").innerHTML = infoTable(p);
     orderForm.reset();
@@ -345,8 +356,10 @@
       p_receipt: receipt,
       ...(Y.needsPick(current) ? { p_size: pickOf(f).size || null, p_addon: pickOf(f).addon } : {}),
       ...bnfArgs(f._bnf || {}),
+      ...(curDeal ? { p_deal: true } : {}),
     });
     btn.disabled = false;
+    if (curDeal && window.SHOP.reloadDeal) window.SHOP.reloadDeal(); // 남은 특가 수량 다시 불러옴
     if (error) { toast(rpcError(error)); return; }
     const r = typeof data === "string" ? { code: data } : (data || {});
     await Promise.all([saveMarketing(f), sendReceipt(f, r.code), saveConsent(f, r.code)]);

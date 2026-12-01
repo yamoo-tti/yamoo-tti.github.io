@@ -1186,3 +1186,15 @@ ul, ol { padding: 0; list-style: none; }
 .home-rv__insta { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
 .store__insta { color: var(--gold-2); font-weight: 500; }
 .store__insta:hover { text-decoration: underline; }
+
+/* ---------- 콩알금 하루 한정 특가 ---------- */
+.bean__deal { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 4px; background: #fbf4e2; font-size: 14px; color: var(--ink); }
+.bean__deal p b { color: #9c5a00; margin-right: 6px; }
+.bean__deal p b::before { content: "🔥 "; }
+.bean__deal em { font-style: normal; font-weight: 700; color: #c0392b; margin-left: 4px; white-space: nowrap; }
+.bean__deal.is-closed { border-color: var(--line); background: var(--tint); color: var(--ink-2); }
+.bean__deal.is-closed p b { color: var(--ink); }
+.bean__deal.is-closed p b::before { content: ""; }
+.bean__deal a { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #3c1e1e; background: #FEE500; padding: 5px 10px; border-radius: 3px; }
+.bean__sum strong s { display: block; font-size: 15px; font-weight: 400; color: var(--muted); }
+.bean__sum .bean__off { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #c0392b; }
