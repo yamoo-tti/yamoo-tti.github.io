@@ -299,12 +299,11 @@
   }
 
   // 방문자 기록: 하루·유입경로·기기별 숫자만 (같은 브라우저는 하루 1번, 개인정보 없음)
-  function trackVisit() {
-    if (isOwner || !sb || /admin/.test(location.pathname)) return;
-    const today = new Date().toDateString();
-    try { if (localStorage.getItem("keumbi_visit") === today) return; localStorage.setItem("keumbi_visit", today); } catch { return; }
+  // 이 페이지로 어디서 들어왔는지 (우리 사이트 안에서 옮겨 다닌 건 '직접'으로 봄)
+  function visitSource() {
     const q = new URLSearchParams(location.search);
-    const ref = (() => { try { return document.referrer ? new URL(document.referrer).hostname : ""; } catch { return ""; } })();
+    let ref = (() => { try { return document.referrer ? new URL(document.referrer).hostname : ""; } catch { return ""; } })();
+    if (/(^|\.)keumbigold\.com$|workers\.dev$|github\.io$|netlify\.app$/.test(ref)) ref = ""; // 예전 주소·www → 대표 주소로 옮겨진 것
     const utm = (q.get("utm_source") || "").toLowerCase();
     let src = "direct";
     const has = s => utm.includes(s) || ref.includes(s);
@@ -328,7 +327,21 @@
       else if (/NAVER\(inapp/i.test(ua)) src = "naver";
       else if (/FBAN|FBAV/i.test(ua)) src = "facebook";
     }
-    const dev =/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "pc";
+    return src;
+  }
+  const SRC_KEY = "keumbi_src", SRC_DAYS = 7;
+  // 주문의 유입 경로: 7일 안에 마지막으로 들어온 경로 (인스타 보고 들어왔다가 다음 날 직접 와서 사도 인스타로 셈)
+  function orderSource() {
+    try { const v = JSON.parse(localStorage.getItem(SRC_KEY)); if (v && Date.now() - v.t < SRC_DAYS * 864e5) return v.s; } catch { /* 무시 */ }
+    return "direct";
+  }
+  function trackVisit() {
+    if (isOwner || !sb || /admin/.test(location.pathname)) return;
+    const src = visitSource();
+    if (src !== "direct" && src !== "email") { try { localStorage.setItem(SRC_KEY, JSON.stringify({ s: src, t: Date.now() })); } catch { /* 무시 */ } }
+    const today = new Date().toDateString();
+    try { if (localStorage.getItem("keumbi_visit") === today) return; localStorage.setItem("keumbi_visit", today); } catch { return; }
+    const dev = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "pc";
     sb.rpc("track_visit", { p_source: src, p_device: dev }).then(() => {}, () => {});
   }
   trackVisit();
@@ -388,5 +401,5 @@
     </svg>`;
   }
 
-  window.YAMOO = { gradeBadge, GRADE_NAME, sizeUnit, sizeList, hasAddon, needsPick, leadTime, isBean, applyBeanHours, pickLabel, sized, loadStats, rankProducts, groupOptions, optLabel, optPick, optTitle,trackView, trackSearch, trackTerm, sb, OZ, DON, VAT, DEFAULT_SETTINGS, fetchLive, perDon, fetchSettings, computeDomestic, productPrice, ORDER_STATUS, SELL_STATUS, fmtPhone, fmtBiz, RECEIPT, COURIERS, trackUrl, esc, won, fmtDate, INFO_FIELDS, infoDefaults, productInfo };
+  window.YAMOO = { orderSource, gradeBadge, GRADE_NAME, sizeUnit, sizeList, hasAddon, needsPick, leadTime, isBean, applyBeanHours, pickLabel, sized, loadStats, rankProducts, groupOptions, optLabel, optPick, optTitle,trackView, trackSearch, trackTerm, sb, OZ, DON, VAT, DEFAULT_SETTINGS, fetchLive, perDon, fetchSettings, computeDomestic, productPrice, ORDER_STATUS, SELL_STATUS, fmtPhone, fmtBiz, RECEIPT, COURIERS, trackUrl, esc, won, fmtDate, INFO_FIELDS, infoDefaults, productInfo };
 })();

@@ -118,6 +118,12 @@
     try { await sb.rpc("record_order_consent", { p_code: code, p_phone: f.phone.value, p_notice: notice, p_agent: navigator.userAgent.slice(0, 300) }); } catch { /* 무시 */ }
   }
 
+  // 주문에 유입 경로(인스타·네이버 등, 7일 안 마지막 경로) 남기기 — order-source.sql (실패해도 주문은 그대로)
+  async function saveSource(f, code) {
+    if (!code || !window.YAMOO.orderSource) return;
+    try { await sb.rpc("record_order_source", { p_code: code, p_phone: f.phone.value, p_source: window.YAMOO.orderSource() }); } catch { /* 무시 */ }
+  }
+
   // 회원이면 가입한 이메일을 미리 채움 (비회원은 직접 입력)
   async function fillEmail(f) {
     if (!sb || !f.email || f.email.value) return;
@@ -362,7 +368,7 @@
     if (curDeal && window.SHOP.reloadDeal) window.SHOP.reloadDeal(); // 남은 특가 수량 다시 불러옴
     if (error) { toast(rpcError(error)); return; }
     const r = typeof data === "string" ? { code: data } : (data || {});
-    await Promise.all([saveMarketing(f), sendReceipt(f, r.code), saveConsent(f, r.code)]);
+    await Promise.all([saveMarketing(f), sendReceipt(f, r.code), saveConsent(f, r.code), saveSource(f, r.code)]);
     // 주문 완료 페이지로 이동 (정보는 이 브라우저 탭에만 잠시 보관)
     if (r.code) {
       const pname = withPick(current.kind === "zodiac" ? `GBK 카드형 골드바 1g (${current.name})` : current.name, current, pickOf(f));
@@ -575,7 +581,7 @@
     btn.disabled = false;
     if (error) { toast(rpcError(error)); return; }
     const r = data || {};
-    await Promise.all([saveMarketing(f), sendReceipt(f, r.code), saveConsent(f, r.code)]);
+    await Promise.all([saveMarketing(f), sendReceipt(f, r.code), saveConsent(f, r.code), saveSource(f, r.code)]);
     const names = items.map(i => { const p = window.SHOP.find(i.id); return withPick(displayName(p), p, i); });
     try {
       sessionStorage.setItem("keumbi_order_" + r.code, JSON.stringify({

@@ -541,9 +541,11 @@
     const len = daysBetween(from, to), pFrom = addDays(from, -len), pTo = addDays(from, -1);
     const qStart = new Date(pFrom + "T00:00:00"); qStart.setDate(qStart.getDate() - 14);
     const qEnd = new Date(addDays(to, 1) + "T00:00:00");
+    // 주문 유입 경로(source) 칸은 order-source.sql 실행 뒤에만 있어서, 없으면 빼고 다시 불러옴
+    const oq = cols => sb.from("orders").select(cols).gte("created_at", qStart.toISOString()).lt("created_at", qEnd.toISOString()).order("created_at").limit(5000);
+    const OCOLS = "id,status,final_price,shipping_fee,items,product_id,product_name,qty,phone,created_at,paid_at,receive,user_id";
     const [o, cur, prev, pr, mem, hist, keep] = await Promise.all([
-      sb.from("orders").select("id,status,final_price,shipping_fee,items,product_id,product_name,qty,phone,created_at,paid_at,receive,user_id")
-        .gte("created_at", qStart.toISOString()).lt("created_at", qEnd.toISOString()).order("created_at").limit(5000),
+      oq(OCOLS + ",source").then(r => r.error ? oq(OCOLS) : r),
       sb.rpc("analytics_counts", { p_from: from, p_to: to }),
       sb.rpc("analytics_counts", { p_from: pFrom, p_to: pTo }),
       sb.from("products").select("id,name,kind,karat,category,weight_g,visible"),
@@ -679,7 +681,18 @@
     const src = an.cur.sources || {}, srcSum = Object.values(src).reduce((s, v) => s + Number(v), 0);
     hbars($("#anSources"), Object.entries(src).map(([s, v]) => [SRC_KO[s] || s, Number(v), pctTxt(pct(v, srcSum))]).sort((a, b) => b[1] - a[1]), v => v.toLocaleString() + "명");
     const dv = an.cur.devices || {}, dvSum = (Number(dv.mobile) || 0) + (Number(dv.pc) || 0);
-    $("#anDevices").textContent = dvSum ? `기기: 휴대폰 ${pctTxt(pct(dv.mobile || 0, dvSum))} · 컴퓨터 ${pctTxt(pct(dv.pc || 0, dvSum))}` : "";
+    // 유입 경로별 주문 (입금 확인 기준 · order-source.sql 실행 뒤 들어온 주문부터)
+    const osBox = $("#anOrderSources");
+    if (osBox) {
+      const inR = (d, a, b) => d >= a && d <= b;
+      const P = an.orders.filter(r => PAID.includes(r.status) && inR(paidDay(r), an.from, an.to));
+      const os = {};
+      P.forEach(r => { const k = r.source || "unknown"; os[k] = os[k] || { n: 0, amt: 0 }; os[k].n++; os[k].amt += Number(r.final_price) || 0; });
+      const label = k => k === "unknown" ? "기록 전 주문" : (SRC_KO[k] || k);
+      const rows = Object.entries(os).sort((a, b) => b[1].amt - a[1].amt);
+      hbars(osBox, rows.map(([k, v]) => [label(k), v.amt, `${v.n}건${src[k] ? ` · 방문 ${Number(src[k]).toLocaleString()}명 중 ${pctTxt(pct(v.n, src[k]))} 구매` : ""}`]), won);
+    }
+    $("#anDevices").textContent = dvSum ?`기기: 휴대폰 ${pctTxt(pct(dv.mobile || 0, dvSum))} · 컴퓨터 ${pctTxt(pct(dv.pc || 0, dvSum))}` : "";
 
     // 검색어
     const terms = an.cur.terms || [];
