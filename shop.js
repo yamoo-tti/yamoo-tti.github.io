@@ -653,17 +653,51 @@
   const CAT = { notice: "공지", event: "이벤트", market: "시황" };
   let notices = [];
   async function loadNotices() {
-    if (!sb || !$("#boardMarket")) return; // DB 연결 전에는 기존 예시 글 유지 · 게시판 없는 페이지는 건너뜀
+    if (!sb || !$("#boardMarket")) return; // 게시판 없는 페이지는 건너뜀
     const { data, error } = await sb.from("notices").select("id,category,title,body,pinned,created_at")
       .eq("visible", true).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(30);
-    if (error) return;
+    if (error || !data) return; // 못 불러오면 게시판은 계속 숨김
     notices = data;
     const md = d => { const x = new Date(d); return `${String(x.getMonth() + 1).padStart(2, "0")}.${String(x.getDate()).padStart(2, "0")}`; };
     const li = n => `<li><a href="#" data-notice="${n.id}">${n.pinned ? "<b class='pin'>필독</b> " : ""}${n.category === "event" ? "[이벤트] " : ""}${esc(n.title)}</a><time>${md(n.created_at)}</time></li>`;
-    const fill = (id, list, empty) => { $(id).innerHTML = list.slice(0, 5).map(li).join("") || `<li class="board__empty">${empty}</li>`; };
-    fill("#boardMarket", data.filter(n => n.category === "market"), "등록된 시황이 없습니다");
-    fill("#boardNotice", data.filter(n => n.category !== "market"), "등록된 공지가 없습니다");
+    // 시황은 최근 14일 안에 쓴 글이 있을 때만 보임 (오래된 시황은 방치된 사이트처럼 보여서)
+    const fresh = Date.now() - 14 * 864e5;
+    const market = data.filter(n => n.category === "market");
+    const showMarket = market.some(n => new Date(n.created_at).getTime() > fresh);
+    const others = data.filter(n => n.category !== "market");
+    $("#boardMarket").innerHTML = showMarket ? market.slice(0, 5).map(li).join("") : "";
+    $("#boardNotice").innerHTML = others.slice(0, 5).map(li).join("");
+    $("#boardMarketCol").hidden = !showMarket;
+    $("#boardNoticeCol").hidden = !others.length;
+    $("#boardSection").hidden = !showMarket && !others.length;
+    $("#boardSection .board").classList.toggle("is-one", !(showMarket && others.length));
   }
+
+  /* ---------- 메인 구매 후기: 전체 상품 후기 최신 6개 (3개 이상 모이면 보임) ---------- */
+  const HOME_RV_MIN = 3;
+  async function loadHomeReviews() {
+    const box = $("#homeRvList");
+    if (!sb || !box) return;
+    const st = await sb.rpc("review_stats");
+    if (st.error || !st.data) return;
+    const total = st.data.reduce((s, r) => s + r.cnt, 0);
+    if (total < HOME_RV_MIN) return;
+    const rv = await sb.rpc("product_reviews", { p_ids: st.data.map(r => r.product_id) });
+    if (rv.error || !rv.data || rv.data.length < HOME_RV_MIN) return;
+    const avg = st.data.reduce((s, r) => s + r.cnt * Number(r.avg_rating), 0) / total;
+    const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+    const photo = p => sb.storage.from("review-photos").getPublicUrl(p).data.publicUrl;
+    $("#homeRvSum").innerHTML = `<span class="home-rv__stars">${stars(avg)}</span> <b>${avg.toFixed(1)}</b> · 후기 ${total}개`;
+    box.innerHTML = rv.data.slice(0, 6).map(r => `
+      <article class="home-rv__card">
+        ${(r.photos || []).length ? `<img class="home-rv__photo" src="${esc(photo(r.photos[0]))}" alt="후기 사진" loading="lazy">` : ""}
+        <div class="home-rv__top"><span class="home-rv__stars" aria-label="별점 ${r.rating}점">${stars(r.rating)}</span><b>${esc(r.name)}</b><time>${fmtDate(r.created_at, false)}</time>${r.gift ? `<span class="home-rv__tag" title="후기 작성 후 쿠폰을 받은 후기예요">쿠폰 지급 후기</span>` : ""}</div>
+        ${r.option_label ? `<p class="home-rv__opt">${esc(r.option_label)}</p>` : ""}
+        <p class="home-rv__body">${esc(r.body)}</p>
+      </article>`).join("");
+    $("#reviews").hidden = false;
+  }
+  loadHomeReviews();
   document.addEventListener("click", e => {
     const a = e.target.closest("[data-notice]");
     if (!a) return;

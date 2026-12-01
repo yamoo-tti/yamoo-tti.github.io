@@ -222,6 +222,8 @@ function renderFeature(key) {
   const f = n => box.querySelector(`[data-f="${n}"]`);
   const opts = cfg.opts();
   box.hidden = !opts.length;
+  // 인스타 등에서 keumbigold.com/#bean 으로 들어오면, 영역이 나타난 뒤 한 번만 그 위치로 이동
+  if (opts.length && !st.jumped && location.hash === "#" + box.id) { st.jumped = true; setTimeout(() => box.scrollIntoView({ behavior: "instant", block: "start" }), 60); }
   if (!opts.length || !state.domestic) return;
   const Y = window.YAMOO, p = Y.optPick(opts, st.pick), price = priceOf(p), w = Number(p.weight_g);
   const gallery = cfg.sharePhotos ? [...new Set([...photosOf(p), ...opts.flatMap(photosOf)])] : photosOf(p);
