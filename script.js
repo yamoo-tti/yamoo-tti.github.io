@@ -251,7 +251,7 @@ function renderFeature(key) {
   cart.disabled = buy.disabled = !!p.sold_out;
   buy.textContent = p.sold_out ? "품절" : "바로 구매";
   delete buy.dataset.deal;
-  if (key === "bean") renderDeal(f, p, price);
+  if (key === "bean") renderDeal(f, p, price, opts);
 }
 
 /* ---------- 콩알금 하루 한정 특가 (bean-deal.sql · 관리자 > 시세 설정 '콩알금 한정 특가') ----------
@@ -265,21 +265,32 @@ async function loadDeal() {
   state.deal = !error && data && data.on ? data : null; // SQL 실행 전이거나 꺼져 있으면 특가 없음
   if (state.domestic) renderFeature("bean");
 }
-function renderDeal(f, p, price) {
-  const box = f("deal"), d = state.deal;
+function renderDeal(f, p, price, opts) {
+  const box = f("deal"), d = state.deal, badge = f("dealbadge"), note = f("dealnote");
   if (!box) return;
   const open = d && !p.sold_out && price != null;
   box.hidden = !open;
+  if (badge) badge.hidden = !(open && d.left > 0);
+  if (note) note.hidden = !(open && d.left > 0);
   if (!open) return;
-  const buy = f("buy"), dealPrice = price - d.add;
+  const buy = f("buy"), dealPrice = price - d.add, Y = window.YAMOO;
+  const range = opts && opts.length > 1 ? `${Y.optLabel(opts[0])} ~ ${Y.optLabel(opts[opts.length - 1])}` : "";
   if (d.left > 0) {
     const hot = d.left <= d.qty / 2;
     box.className = "bean__deal";
-    box.innerHTML = `<p><b>오늘의 한정 특가</b> 하루 ${d.qty}개 · 1인 ${d.per}개${hot ? ` <em>마감 임박 · ${d.left}개 남음</em>` : ""}</p>`;
+    if (badge) badge.textContent = `오늘 특가 −${won(d.add)}`;
+    box.innerHTML = `
+      <div class="bean__deal-head"><span class="bean__deal-tag">TODAY</span><b>오늘의 한정 특가</b>${hot ? `<em>마감 임박 · ${d.left}개 남음</em>` : ""}</div>
+      <p class="bean__deal-big">콩알금 <u>모든 중량</u> <strong>${won(d.add)} 할인</strong></p>
+      <ul class="bean__deal-rules">
+        <li><b>적용 상품</b><span>순금 콩알금 전 중량${range ? ` (${esc(range)})` : ""}</span></li>
+        <li><b>수량</b><span>하루 선착순 <strong>${d.qty}개</strong> (전 중량 합산) · <strong>1인 ${d.per}개</strong></span></li>
+        <li><b>받는 방법</b><span>아래 <strong>‘특가로 구매’</strong> 버튼으로 주문 · 장바구니는 일반가 · 쿠폰과 함께 사용 불가</span></li>
+      </ul>`;
     f("price").innerHTML = d.strike
-      ? `<s>${won(price)}</s> ${won(dealPrice)}<small class="bean__off">${won(d.add)} 할인</small>`
+      ? `<s>${won(price)}</s> ${won(dealPrice)}<small class="bean__off">오늘 특가 ${won(d.add)} 할인</small>`
       : `${won(dealPrice)}<small class="bean__off">오늘 한정가 · 일반가 ${won(price)}</small>`;
-    buy.textContent = "특가로 구매";
+    buy.innerHTML = `특가로 구매 <small>−${won(d.add)}</small>`;
     buy.dataset.deal = "1";
   } else {
     box.className = "bean__deal is-closed";

@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261201c">
+  <link rel="stylesheet" href="style.css?v=20261202a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 </head>
 <body>
@@ -151,7 +151,7 @@
       <div class="wrap">
         <article class="bean__card">
           <div class="bean__gallery">
-            <div class="bean__main"><img data-f="main" src="images/store/12553693981.jpg" alt="순금 콩알금"><span class="bean__badges"><span class="bean__badge">금비 추천</span><span class="bean__badge bean__badge--gift">선물하기 좋아요</span></span>
+            <div class="bean__main"><img data-f="main" src="images/store/12553693981.jpg" alt="순금 콩알금"><span class="bean__badges"><span class="bean__badge bean__badge--deal" data-f="dealbadge" hidden></span><span class="bean__badge">금비 추천</span><span class="bean__badge bean__badge--gift">선물하기 좋아요</span></span>
               <button type="button" class="bean__nav bean__nav--prev" data-bnav="-1" aria-label="이전 사진" hidden>‹</button><button type="button" class="bean__nav bean__nav--next" data-bnav="1" aria-label="다음 사진" hidden>›</button><span class="bean__count" data-f="count" hidden></span></div>
             <div class="bean__thumbs" data-f="thumbs"></div>
           </div>
@@ -172,6 +172,7 @@
               <p><strong data-f="price">-</strong></p>
             </div>
             <div class="bean__btns"><button type="button" class="btn bean__cart" data-f="cart">장바구니</button><button type="button" class="btn btn--gold" data-f="buy">바로 구매</button></div>
+            <p class="bean__dealnote" data-f="dealnote" hidden>특가는 <b>‘특가로 구매’</b>로 주문할 때만 적용돼요 · 장바구니에 담으면 일반가</p>
             <p class="bean__trust"><span>종로 매장 직접 운영</span><span>보증서 동봉</span><span>보험 등기 택배</span></p>
             <p class="bean__foot"><span>오늘 시세 기준 · 1분마다 갱신</span><button type="button" class="info-link" data-f="info">상품정보 제공고시</button></p>
           </div>
@@ -688,7 +689,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="common.js?v=20261201c"></script>
-  <script src="script.js?v=20261201b"></script>
+  <script src="script.js?v=20261202a"></script>
   <script src="auth.js?v=20261127a"></script>
   <script src="shop.js?v=20261201c"></script>
   <script src="reviews.js?v=20261127a"></script>
