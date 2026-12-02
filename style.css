@@ -1202,7 +1202,23 @@ ul, ol { padding: 0; list-style: none; }
 .bean__deal-rules li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; font-size: 13.5px; line-height: 1.5; }
 .bean__deal-rules li > b { color: #9c5a00; font-weight: 700; }
 .bean__deal-rules strong { color: #c0392b; font-weight: 800; }
+.bean__deal .bean__deal-head em.is-calm { background: #c0392b; animation: none; }
 .bean__badge--deal { background: #c0392b; color: #fff; }
+/* 첫 화면 맨 위 오픈 이벤트 띠 */
+.evbar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; padding: 9px 16px; background: linear-gradient(90deg, #a93226, #c0392b 50%, #a93226); color: #fff; font-size: 13.5px; line-height: 1.4; text-align: center; }
+.evbar[hidden] { display: none; }
+.evbar__g { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.evbar__g strong { margin: 0 -2px; }
+@media (max-width: 400px) { .evbar { font-size: 12.5px; padding: 8px 10px; } }
+.evbar b { padding: 2px 7px; border-radius: 3px; background: #fff; color: #c0392b; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.evbar strong { color: #ffe08a; font-weight: 800; }
+.evbar em { font-style: normal; font-weight: 800; color: #3a1d00; background: #ffd34d; padding: 2px 9px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+.evbar u { text-decoration: none; font-weight: 700; white-space: nowrap; opacity: .9; }
+.evbar:hover u { text-decoration: underline; }
+/* 첫 슬라이드 위 오픈 이벤트 배지 */
+.slide__event { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 8px 14px; border-radius: 30px; background: #c0392b; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
+.slide__event[hidden] { display: none; }
+.slide__event b { padding: 2px 8px; border-radius: 20px; background: #fff; color: #c0392b; font-size: 12px; font-weight: 800; }
 .bean__btns [data-deal] small { margin-left: 4px; padding: 2px 6px; border-radius: 3px; background: #c0392b; color: #fff; font-size: 12px; }
 .bean__dealnote { margin-top: 8px; font-size: 12.5px; color: #c0392b; text-align: right; }
 .bean__dealnote b { font-weight: 800; }

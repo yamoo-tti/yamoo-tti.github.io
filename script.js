@@ -265,8 +265,25 @@ async function loadDeal() {
   state.deal = !error && data && data.on ? data : null; // SQL 실행 전이거나 꺼져 있으면 특가 없음
   if (state.domestic) renderFeature("bean");
 }
+/* 첫 화면 맨 위 띠 + 첫 슬라이드 배지: '오픈 이벤트 · 하루 선착순 N명 초특가'
+   콩알금이 전부 품절로 보일 때(판매 시간 밖 등)는 숨김 → 판매 시간이 드러나지 않게 */
+function renderDealBar(d, anyOpen) {
+  const bar = document.getElementById("dealBar"), hero = document.getElementById("dealHero");
+  const show = !!(d && anyOpen);
+  if (bar) bar.hidden = !show;
+  if (hero) hero.hidden = !(show && d.left > 0);
+  if (!show) return;
+  const unit = d.per === 1 ? "명" : "개";
+  if (d.left > 0) {
+    if (bar) bar.innerHTML = `<span class="evbar__g"><b>OPEN EVENT</b>콩알금 <strong>하루 선착순 ${d.qty}${unit}</strong> 초특가</span><span class="evbar__g">${won(d.add)} 할인<em>오늘 ${d.left}자리 남음</em><u>지금 보기 ›</u></span>`;
+    if (hero) hero.innerHTML = `<b>오픈 이벤트</b> 콩알금 하루 선착순 ${d.qty}${unit} 초특가 ›`;
+  } else if (bar) {
+    bar.innerHTML = `<span class="evbar__g"><b>OPEN EVENT</b>오늘 콩알금 초특가 <strong>선착순 마감</strong></span><span class="evbar__g">다음 영업일 오전 9시에 다시 열려요<u>콩알금 보기 ›</u></span>`;
+  }
+}
 function renderDeal(f, p, price, opts) {
   const box = f("deal"), d = state.deal, badge = f("dealbadge"), note = f("dealnote");
+  renderDealBar(d, (opts || []).some(o => !o.sold_out));
   if (!box) return;
   const open = d && !p.sold_out && price != null;
   box.hidden = !open;
@@ -280,11 +297,11 @@ function renderDeal(f, p, price, opts) {
     box.className = "bean__deal";
     if (badge) badge.textContent = `오늘 특가 −${won(d.add)}`;
     box.innerHTML = `
-      <div class="bean__deal-head"><span class="bean__deal-tag">TODAY</span><b>오늘의 한정 특가</b>${hot ? `<em>마감 임박 · ${d.left}개 남음</em>` : ""}</div>
-      <p class="bean__deal-big">콩알금 <u>모든 중량</u> <strong>${won(d.add)} 할인</strong></p>
+      <div class="bean__deal-head"><span class="bean__deal-tag">OPEN EVENT</span><b>오픈 기념 초특가</b><em${hot ? "" : ` class="is-calm"`}>${hot ? "마감 임박 · " : "오늘 "}${d.left}자리 남음</em></div>
+      <p class="bean__deal-big">하루 <u>선착순 ${d.qty}${d.per === 1 ? "명" : "개"}</u>만 · 콩알금 전 중량 <strong>${won(d.add)} 할인</strong></p>
       <ul class="bean__deal-rules">
         <li><b>적용 상품</b><span>순금 콩알금 전 중량${range ? ` (${esc(range)})` : ""}</span></li>
-        <li><b>수량</b><span>하루 선착순 <strong>${d.qty}개</strong> (전 중량 합산) · <strong>1인 ${d.per}개</strong></span></li>
+        <li><b>수량</b><span>하루 선착순 <strong>${d.qty}개</strong> (전 중량 합산) · <strong>1인 ${d.per}개</strong> · 매일 오전 9시 새로 열림</span></li>
         <li><b>받는 방법</b><span>아래 <strong>‘특가로 구매’</strong> 버튼으로 주문 · 장바구니는 일반가 · 쿠폰과 함께 사용 불가</span></li>
       </ul>`;
     f("price").innerHTML = d.strike
