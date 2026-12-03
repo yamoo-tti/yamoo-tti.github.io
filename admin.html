@@ -249,6 +249,7 @@
             <fieldset id="dealSet" hidden><legend>콩알금 한정 특가</legend>
               <label>일반가 추가 금액 (원, 1개당)<input type="number" step="1000" min="0" max="100000" name="bean_add"></label>
               <label id="dealAmtRow" hidden>특가 할인 금액 (원, 1개당)<input type="number" step="1000" min="0" max="100000" name="bean_deal_amt"></label>
+              <label id="dealMinRow" hidden>특가 최소 중량 (g, 이보다 가벼우면 특가 제외 · 0 = 전 중량)<input type="number" step="0.1" min="0" max="1000" name="bean_deal_min_g"></label>
               <label>하루 특가 수량 (개, 0 = 끔)<input type="number" step="1" min="0" max="100" name="bean_deal_qty"></label>
               <label>1인 하루 최대 (개)<input type="number" step="1" min="1" max="10" name="bean_deal_per"></label>
               <label id="dealUntilRow" hidden>오픈 이벤트 끝나는 날 (그날까지, 비우면 계속)<input type="date" name="bean_deal_until"></label>
@@ -411,6 +412,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="common.js?v=20261201c"></script>
-  <script src="admin.js?v=20261203a"></script>
+  <script src="admin.js?v=20261203b"></script>
 </body>
 </html>

@@ -288,24 +288,34 @@ function renderDeal(f, p, price, opts) {
   const box = f("deal"), d = state.deal, badge = f("dealbadge"), note = f("dealnote");
   renderDealBar(d, (opts || []).some(o => !o.sold_out));
   if (!box) return;
-  const open = d && !p.sold_out && price != null;
+  const ok = o => !(d && d.min && Number(o.weight_g) < Number(d.min)); // 특가 제외 중량 (bean_deal_min_g)
+  const open = d && !p.sold_out && price != null && ok(p);
+  if (d && !p.sold_out && price != null && !ok(p) && d.left > 0) { // 0.1g 등 특가 제외 중량을 고른 경우
+    box.hidden = false; box.className = "bean__deal is-closed";
+    if (badge) badge.hidden = true;
+    if (note) note.hidden = true;
+    box.innerHTML = `<p><b>특가 제외 중량</b> 오픈 이벤트 특가는 ${esc(window.YAMOO.optLabel((opts || []).find(ok) || { weight_g: d.min }))} 이상에만 적용돼요 · 이 중량은 일반가로 살 수 있어요</p>`;
+    return;
+  }
   box.hidden = !open;
   if (badge) badge.hidden = !(open && d.left > 0);
   if (note) note.hidden = !(open && d.left > 0);
   if (!open) return;
   const buy = f("buy"), dealPrice = price - d.add, Y = window.YAMOO;
-  const range = opts && opts.length > 1 ? `${Y.optLabel(opts[0])} ~ ${Y.optLabel(opts[opts.length - 1])}` : "";
+  const el = (opts || []).filter(ok), all = !opts || el.length === opts.length;
+  const range = el.length > 1 ? `${Y.optLabel(el[0])} ~ ${Y.optLabel(el[el.length - 1])}` : "";
+  const scope = all ? "콩알금 전 중량" : `콩알금 ${el.length ? Y.optLabel(el[0]) : ""} 이상`;
   if (d.left > 0) {
     const hot = d.left <= d.qty / 2;
     box.className = "bean__deal";
     if (badge) badge.textContent = `오늘 특가 −${won(d.add)}`;
     box.innerHTML = `
       <div class="bean__deal-head"><span class="bean__deal-tag">OPEN EVENT</span><b>오픈 기념 초특가</b><em${hot ? "" : ` class="is-calm"`}>${hot ? "마감 임박 · " : "오늘 "}${d.left}자리 남음</em></div>
-      <p class="bean__deal-big">하루 <u>선착순 ${d.qty}${d.per === 1 ? "명" : "개"}</u>만 · 콩알금 전 중량 <strong>${won(d.add)} 할인</strong></p>
+      <p class="bean__deal-big">하루 <u>선착순 ${d.qty}${d.per === 1 ? "명" : "개"}</u>만 · ${esc(scope)} <strong>${won(d.add)} 할인</strong></p>
       <ul class="bean__deal-rules">
         ${dealUntil(d) ? `<li><b>기간</b><span>오픈 이벤트 · <strong>${dealUntil(d)}까지</strong></span></li>` : ""}
-        <li><b>적용 상품</b><span>순금 콩알금 전 중량${range ? ` (${esc(range)})` : ""}</span></li>
-        <li><b>수량</b><span>하루 선착순 <strong>${d.qty}개</strong> (전 중량 합산) · <strong>1인 ${d.per}개</strong> · 매일 오전 9시 새로 열림</span></li>
+        <li><b>적용 상품</b><span>순금 ${esc(scope)}${range ? ` (${esc(range)})` : ""}</span></li>
+        <li><b>수량</b><span>하루 선착순 <strong>${d.qty}개</strong> (${all ? "전 중량" : "특가 중량"} 합산) · <strong>1인 ${d.per}개</strong> · 매일 오전 9시 새로 열림</span></li>
         <li><b>받는 방법</b><span>아래 <strong>‘특가로 구매’</strong> 버튼으로 주문 · 장바구니는 일반가 · 쿠폰과 함께 사용 불가</span></li>
       </ul>`;
     f("price").innerHTML = d.strike
