@@ -248,12 +248,13 @@
             </fieldset>
             <fieldset id="dealSet" hidden><legend>콩알금 한정 특가</legend>
               <label>일반가 추가 금액 (원, 1개당)<input type="number" step="1000" min="0" max="100000" name="bean_add"></label>
+              <label id="dealAmtRow" hidden>특가 할인 금액 (원, 1개당)<input type="number" step="1000" min="0" max="100000" name="bean_deal_amt"></label>
               <label>하루 특가 수량 (개, 0 = 끔)<input type="number" step="1" min="0" max="100" name="bean_deal_qty"></label>
               <label>1인 하루 최대 (개)<input type="number" step="1" min="1" max="10" name="bean_deal_per"></label>
               <label id="dealUntilRow" hidden>오픈 이벤트 끝나는 날 (그날까지, 비우면 계속)<input type="date" name="bean_deal_until"></label>
               <label class="check"><input type="checkbox" name="bean_deal_strike"> 일반가에 줄 긋고 할인 금액 표시</label>
               <p class="muted full" id="dealToday"></p>
-              <p class="muted full">콩알금 일반가 = 원가 기준 가격 + 추가 금액. 하루 특가 수량만큼은 홈페이지 '특가로 구매'에서 추가 금액만큼 빼 줘요 (콩알금 전체 합쳐서 · 휴대폰 번호·회원 기준 1인 한도 · 장바구니는 일반가 · 쿠폰과 함께 못 씀). 미입금 자동 취소나 관리자 취소가 되면 수량이 다시 풀려요. ※ 줄 긋기·할인 표시는 그 일반가로 실제 판매한 기간이 짧으면 표시광고법 문제가 될 수 있어요</p>
+              <p class="muted full">콩알금 일반가 = 원가 기준 가격 + 일반가 추가 금액(0이면 원래 가격). 하루 특가 수량만큼은 홈페이지 '특가로 구매'에서 특가 할인 금액만큼 빼 줘요 (콩알금 전체 합쳐서 · 휴대폰 번호·회원 기준 1인 한도 · 장바구니는 일반가 · 쿠폰과 함께 못 씀). 미입금 자동 취소나 관리자 취소가 되면 수량이 다시 풀려요. ※ 줄 긋기·할인 표시는 그 일반가로 실제 판매한 기간이 짧으면 표시광고법 문제가 될 수 있어요</p>
             </fieldset>
             <div class="settings__foot">
               <p id="settingsMeta" class="muted"></p>
@@ -410,6 +411,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="common.js?v=20261201c"></script>
-  <script src="admin.js?v=20261202a"></script>
+  <script src="admin.js?v=20261203a"></script>
 </body>
 </html>
