@@ -244,7 +244,8 @@
             <fieldset id="costAddSet" hidden><legend>적자 방지 원가 추가 (상품 1개당, 원)</legend>
               <label>쓰리나인 99.9%<input type="number" step="100" min="0" name="cost_add_999"></label>
               <label>포나인 99.99%<input type="number" step="100" min="0" name="cost_add_9999"></label>
-              <p class="muted full">원가 = 삼성금거래소 100% 기준가 × 함량 × 1.1 + 이 금액. 포나인: 골드바·카드형 1g·실버바 / 쓰리나인: 그 밖의 상품(콩알금·주얼리·순금선물·18K·14K·실버 주얼리). 주얼리 공임 원가는 아직 계산에 넣지 않았어요</p>
+              <label id="costDonRow" hidden>금 1돈당 추가 (원, 순금 함량 기준)<input type="number" step="500" min="0" name="cost_add_gold_don"></label>
+              <p class="muted full">원가 = 삼성금거래소 100% 기준가 × 함량 × 1.1 + 상품 1개당 추가 + 금 1돈당 추가 × 순금 함량(돈, 은 제외). 실제로는 기준가에 금을 살 수 없어서 1돈당 추가를 넣어요 (원가 검사에만 쓰고 콩알금 판매가는 안 바뀜). 포나인: 골드바·카드형 1g·실버바 / 쓰리나인: 그 밖의 상품(콩알금·주얼리·순금선물·18K·14K·실버 주얼리). 주얼리 공임 원가는 아직 계산에 넣지 않았어요</p>
             </fieldset>
             <fieldset id="dealSet" hidden><legend>콩알금 한정 특가</legend>
               <label>일반가 추가 금액 (원, 1개당)<input type="number" step="1000" min="0" max="100000" name="bean_add"></label>
@@ -412,6 +413,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="common.js?v=20261201c"></script>
-  <script src="admin.js?v=20261203b"></script>
+  <script src="admin.js?v=20261203c"></script>
 </body>
 </html>

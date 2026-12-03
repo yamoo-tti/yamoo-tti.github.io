@@ -1430,7 +1430,7 @@
   /* ---------- 시세 설정 ---------- */
   let liveCache = null;
   const COST_ADD = ["cost_add_999", "cost_add_9999"];
-  let hasCostAdd = false, costAdd = { 999: 1000, 9999: 2000 };
+  let hasCostAdd = false, costAdd = { 999: 1000, 9999: 2000 }, hasCostDon = false, costDon = 0;
   const DEAL_NUM = ["bean_add", "bean_deal_qty", "bean_deal_per"];
   let hasDeal = false, hasDealUntil = false, hasDealAmt = false, hasDealMin = false;
   async function loadPrice() {
@@ -1443,6 +1443,10 @@
     hasCostAdd = !!data && "cost_add_999" in data;
     $("#costAddSet").hidden = !hasCostAdd;
     if (hasCostAdd) { COST_ADD.forEach(k => { f[k].value = data[k]; }); costAdd = { 999: Number(data.cost_add_999), 9999: Number(data.cost_add_9999) }; }
+    hasCostDon = !!data && "cost_add_gold_don" in data; // cost-add-don.sql
+    $("#costDonRow").hidden = !hasCostDon;
+    costDon = hasCostDon ? Number(data.cost_add_gold_don) : 0;
+    if (hasCostDon) f.cost_add_gold_don.value = data.cost_add_gold_don;
     // 콩알금 한정 특가 (bean-deal.sql 실행 전이면 칸을 숨김)
     hasDeal = !!data && "bean_deal_qty" in data;
     $("#dealSet").hidden = !hasDeal;
@@ -1482,9 +1486,9 @@
     const by = Object.fromEntries((sp || []).map(r => [r.metal, r]));
     const t = (sp || []).map(r => new Date(r.fetched_at)).sort((a, b) => b - a)[0];
     $("#lossTime").textContent = t ? fmtDate(t.toISOString()) + " 받음" : "";
-    $("#lossBase").innerHTML = `<tr><th></th><th>100% 기준 1g</th><th>1g 원가 (×1.1)</th><th>1돈 원가 (쓰리나인 +${won(costAdd[999])} · 포나인 +${won(costAdd[9999])})</th></tr>` + [["gold", "금 (순금)"], ["silver", "은"]].map(([k, n]) => {
-      const r = by[k], d = r && Number(r.don_price);
-      return `<tr><td>${n}</td>${d ? `<td>${won(Math.round(d / 3.75))}</td><td>${won(Math.round(d / 3.75 * 1.1))}</td><td><b>${won(Math.round(d * 1.1) + costAdd[999])} · ${won(Math.round(d * 1.1) + costAdd[9999])}</b></td>` : `<td colspan="3" class="muted">받아 오는 중 (1분 뒤 새로고침)</td>`}</tr>`;
+    $("#lossBase").innerHTML = `<tr><th></th><th>100% 기준 1g</th><th>1g 원가 (×1.1)</th><th>1돈 원가 (쓰리나인 +${won(costAdd[999])} · 포나인 +${won(costAdd[9999])}${costDon ? ` · 금 1돈당 +${won(costDon)}` : ""})</th></tr>` + [["gold", "금 (순금)"], ["silver", "은"]].map(([k, n]) => {
+      const r = by[k], d = r && Number(r.don_price), x = k === "gold" ? costDon : 0;
+      return `<tr><td>${n}</td>${d ? `<td>${won(Math.round(d / 3.75))}</td><td>${won(Math.round(d / 3.75 * 1.1))}</td><td><b>${won(Math.round(d * 1.1) + x + costAdd[999])} · ${won(Math.round(d * 1.1) + x + costAdd[9999])}</b></td>` : `<td colspan="3" class="muted">받아 오는 중 (1분 뒤 새로고침)</td>`}</tr>`;
     }).join("");
     $("#lossMeta").textContent = !t ? "" : Date.now() - t > 10 * 60 * 1000
       ? "⚠ 삼성 시세를 10분 넘게 못 받았어요. 마지막으로 받은 값으로 검사하고 있어요." : "1분마다 자동으로 새로 받아요.";
@@ -1657,6 +1661,7 @@
     btn.disabled = true;
     const f = e.target, extra = {};
     if (hasCostAdd) COST_ADD.forEach(k => { const v = parseFloat(f[k].value); extra[k] = isNaN(v) || v < 0 ? (k === "cost_add_999" ? 1000 : 2000) : Math.round(v); });
+    if (hasCostDon) { const v = parseFloat(f.cost_add_gold_don.value); extra.cost_add_gold_don = isNaN(v) || v < 0 ? 0 : Math.min(1000000, Math.round(v)); }
     if (hasDeal) {
       const n = (k, min, max, def) => { const v = parseInt(f[k].value, 10); return isNaN(v) ? def : Math.min(max, Math.max(min, v)); };
       extra.bean_add = n("bean_add", 0, 100000, 0);
