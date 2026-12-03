@@ -289,7 +289,7 @@ function renderDeal(f, p, price, opts) {
   renderDealBar(d, (opts || []).some(o => !o.sold_out));
   if (!box) return;
   const ok = o => !(d && d.min && Number(o.weight_g) < Number(d.min)); // 특가 제외 중량 (bean_deal_min_g)
-  const open = d && !p.sold_out && price != null && ok(p);
+  const open = d && !p.sold_out && price != null && ok(p) && !window.YAMOO.dealBlocked(p); // 특가를 빼면 적자인 중량은 특가 숨김 (loss-block.sql)
   if (d && !p.sold_out && price != null && !ok(p) && d.left > 0) { // 0.1g 등 특가 제외 중량을 고른 경우
     box.hidden = false; box.className = "bean__deal is-closed";
     if (badge) badge.hidden = true;

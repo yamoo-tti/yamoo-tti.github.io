@@ -315,7 +315,7 @@
     window.YAMOO.trackView(p.id);
     current = p;
     const d = dealNow();
-    curDeal = !!(o.deal && d && d.left > 0 && Y.isBean(p) && !(d.min && Number(p.weight_g) < Number(d.min)));
+    curDeal = !!(o.deal && d && d.left > 0 && Y.isBean(p) && !(d.min && Number(p.weight_g) < Number(d.min)) && !Y.dealBlocked(p));
     const unit = window.SHOP.price(p);
     const name = p.kind === "zodiac" ? `GBK 카드형 골드바 1g (${p.name})` : p.name;
     const priceTxt = !unit ? "가격 매장 문의"

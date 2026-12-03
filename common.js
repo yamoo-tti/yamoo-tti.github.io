@@ -87,6 +87,21 @@
   }
   loadSurge();
   setInterval(loadSurge, 60000);
+  // 적자 자동 품절 (loss-block.sql): 판매가가 원가보다 싸진 상품은 품절로, 특가를 빼면 적자인 콩알금은 특가만 끔 — 1분마다 확인
+  let lossIds = new Set(), noDealIds = new Set(), lossKey = "";
+  function loadLoss() {
+    if (!sb) return;
+    sb.rpc("loss_blocked").then(({ data, error }) => {
+      if (error || !data) return; // SQL 실행 전이면 아무것도 안 함
+      const key = JSON.stringify(data);
+      if (key === lossKey) return;
+      lossKey = key; lossIds = new Set(data.ids || []); noDealIds = new Set(data.nodeal || []);
+      availChanged();
+    }, () => {});
+  }
+  loadLoss();
+  setInterval(loadLoss, 60000);
+  const dealBlocked = p => !!p && (noDealIds.has(p.id) || lossIds.has(p.id));
   const beanOpen = () => {
     const k = new Date(Date.now() + 9 * 3600 * 1000), d = k.getUTCDay(), h = k.getUTCHours();
     return d >= 1 && d <= 5 && h >= 9 && h < 18 && !holidays.has(k.toISOString().slice(0, 10));
@@ -96,10 +111,10 @@
   function applyBeanHours(list) {
     const open = beanOpen();
     (list || []).forEach(p => {
-      const bean = isBean(p), gold = p.kind !== "silver";
-      if (!bean && !(gold && surge) && p._sold === undefined) return;
+      const bean = isBean(p), gold = p.kind !== "silver", loss = lossIds.has(p.id);
+      if (!bean && !(gold && surge) && !loss && p._sold === undefined) return;
       if (p._sold === undefined) p._sold = !!p.sold_out;
-      p.sold_out = p._sold || (bean && !open) || (gold && surge);
+      p.sold_out = p._sold || (bean && !open) || (gold && surge) || loss;
     });
     return list;
   }
@@ -401,5 +416,5 @@
     </svg>`;
   }
 
-  window.YAMOO = { orderSource, gradeBadge, GRADE_NAME, sizeUnit, sizeList, hasAddon, needsPick, leadTime, isBean, applyBeanHours, pickLabel, sized, loadStats, rankProducts, groupOptions, optLabel, optPick, optTitle,trackView, trackSearch, trackTerm, sb, OZ, DON, VAT, DEFAULT_SETTINGS, fetchLive, perDon, fetchSettings, computeDomestic, productPrice, ORDER_STATUS, SELL_STATUS, fmtPhone, fmtBiz, RECEIPT, COURIERS, trackUrl, esc, won, fmtDate, INFO_FIELDS, infoDefaults, productInfo };
+  window.YAMOO = { orderSource, gradeBadge, GRADE_NAME, sizeUnit, sizeList, hasAddon, needsPick, leadTime, isBean, applyBeanHours, dealBlocked, pickLabel, sized, loadStats, rankProducts, groupOptions, optLabel, optPick, optTitle,trackView, trackSearch, trackTerm, sb, OZ, DON, VAT, DEFAULT_SETTINGS, fetchLive, perDon, fetchSettings, computeDomestic, productPrice, ORDER_STATUS, SELL_STATUS, fmtPhone, fmtBiz, RECEIPT, COURIERS, trackUrl, esc, won, fmtDate, INFO_FIELDS, infoDefaults, productInfo };
 })();
