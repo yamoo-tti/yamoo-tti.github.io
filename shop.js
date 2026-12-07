@@ -319,7 +319,7 @@
     const unit = window.SHOP.price(p);
     const name = p.kind === "zodiac" ? `GBK 카드형 골드바 1g (${p.name})` : p.name;
     const priceTxt = !unit ? "가격 매장 문의"
-      : curDeal ? (d.strike ? `<s>${won(unit)}</s> <b>${won(unit - d.add)}</b> / 개 · 오늘 한정 특가 (1인 ${d.per}개)` : `오늘 한정가 <b>${won(unit - d.add)}</b> / 개 (1인 ${d.per}개) · 일반가 ${won(unit)}`)
+      : curDeal ? (d.strike ? `<s class="price-was">${won(unit)}</s> <b class="price-now">${window.SHOP.pctOff ? window.SHOP.pctOff(unit, d.add) : ""}${won(unit - d.add)}</b> / 개 · 오늘 한정 특가 (1인 ${d.per}개)` : `오늘 한정가 <b>${won(unit - d.add)}</b> / 개 (1인 ${d.per}개) · 일반가 ${won(unit)}`)
       : won(unit) + " / 개 · 현재 시세 기준";
     $("#orderItem").innerHTML = `
       <img src="${esc(/^https?:/.test(p.img || "") ? p.img : "images/" + (p.img || "bar-close.jpg"))}" alt="">

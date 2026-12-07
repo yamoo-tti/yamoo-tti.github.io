@@ -284,6 +284,9 @@ function renderDealBar(d, anyOpen) {
     bar.innerHTML = `<span class="evbar__g"><b>OPEN EVENT</b>오늘 콩알금 초특가 <strong>선착순 마감</strong></span><span class="evbar__g">${dealLast(d) ? "오픈 이벤트가 오늘로 끝나요 · 감사합니다" : "다음 영업일 오전 9시에 다시 열려요"}<u>콩알금 보기 ›</u></span>`;
   }
 }
+// 할인율 '8%' (내림 · 실제보다 크게 보이지 않게) · 1% 미만이면 표시 안 함
+const pctOff = (price, off) => { const n = Math.floor(off / price * 100); return n >= 1 ? `<em class="price-pct">${n}%</em>` : ""; };
+window.SHOP.pctOff = pctOff;
 function renderDeal(f, p, price, opts) {
   const box = f("deal"), d = state.deal, badge = f("dealbadge"), note = f("dealnote");
   renderDealBar(d, (opts || []).some(o => !o.sold_out));
@@ -319,7 +322,7 @@ function renderDeal(f, p, price, opts) {
         <li><b>받는 방법</b><span>아래 <strong>‘특가로 구매’</strong> 버튼으로 주문 · 장바구니는 일반가 · 쿠폰과 함께 사용 불가</span></li>
       </ul>`;
     f("price").innerHTML = d.strike
-      ? `<s>${won(price)}</s> ${won(dealPrice)}<small class="bean__off">오늘 특가 ${won(d.add)} 할인</small>`
+      ? `<s class="price-was">${won(price)}</s><span class="price-now">${pctOff(price, d.add)}${won(dealPrice)}</span><small class="bean__off">오늘 특가 ${won(d.add)} 할인</small>`
       : `${won(dealPrice)}<small class="bean__off">오늘 한정가 · 일반가 ${won(price)}</small>`;
     buy.innerHTML = `특가로 구매 <small>−${won(d.add)}</small>`;
     buy.dataset.deal = "1";

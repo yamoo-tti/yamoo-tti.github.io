@@ -1229,5 +1229,12 @@ ul, ol { padding: 0; list-style: none; }
 .bean__deal.is-closed p b { color: var(--ink); }
 .bean__deal.is-closed p b::before { content: ""; }
 .bean__deal a { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #3c1e1e; background: #FEE500; padding: 5px 10px; border-radius: 3px; }
-.bean__sum strong s { display: block; font-size: 15px; font-weight: 400; color: var(--muted); }
+.bean__sum strong s { display: block; font-size: 17px; font-weight: 500; color: var(--muted); }
+/* 할인 표시: 원래 가격에 빨간 줄 · 할인율과 할인가는 빨갛고 크게 */
+.price-was { text-decoration: line-through; text-decoration-color: #e03131; text-decoration-thickness: 2px; color: var(--muted); }
+.price-now, .bean__sum strong .price-now { color: #e03131; }
+.price-pct { font-style: normal; font-weight: 800; color: #e03131; margin-right: 6px; }
+.bean__sum strong .price-pct { font-size: .85em; margin-right: 8px; }
+.bean--dark .bean__sum strong .price-now, .bean--dark .price-pct { color: #ff6b6b; }
+.bean--dark .price-was { text-decoration-color: #ff6b6b; color: #a39a8a; }
 .bean__sum .bean__off { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #c0392b; }
