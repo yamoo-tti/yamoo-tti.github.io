@@ -281,7 +281,7 @@ function renderDealBar(d, anyOpen) {
     if (bar) bar.innerHTML = `<span class="evbar__g"><b>OPEN EVENT</b>콩알금 <strong>하루 선착순 ${d.qty}${unit}</strong> 초특가</span><span class="evbar__g">${until ? `${until}까지 · ` : ""}${won(d.add)} 할인<em>오늘 ${d.left}자리 남음</em><u>지금 보기 ›</u></span>`;
     if (hero) hero.innerHTML = `<b>오픈 이벤트</b> 콩알금 하루 선착순 ${d.qty}${unit} 초특가${until ? ` · ${until}까지` : ""} ›`;
   } else if (bar) {
-    bar.innerHTML = `<span class="evbar__g"><b>OPEN EVENT</b>오늘 콩알금 초특가 <strong>선착순 마감</strong></span><span class="evbar__g">${dealLast(d) ? "오픈 이벤트가 오늘로 끝나요 · 감사합니다" : "다음 영업일 오전 9시에 다시 열려요"}<u>콩알금 보기 ›</u></span>`;
+    bar.innerHTML = `<span class="evbar__g"><b>OPEN EVENT</b>오늘 콩알금 초특가 <strong>선착순 마감</strong></span><span class="evbar__g">${dealLast(d) ? "오픈 이벤트가 오늘로 끝나요 · 감사합니다" : "다음 판매일 오전 9시에 다시 열려요"}<u>콩알금 보기 ›</u></span>`;
   }
 }
 // 할인율 '8%' (내림 · 실제보다 크게 보이지 않게) · 1% 미만이면 표시 안 함
@@ -328,7 +328,7 @@ function renderDeal(f, p, price, opts) {
     buy.dataset.deal = "1";
   } else {
     box.className = "bean__deal is-closed";
-    box.innerHTML = `<p><b>오늘 특가 마감</b> ${dealLast(d) ? "오픈 이벤트 특가는 오늘로 끝나요 · 감사합니다" : "다음 특가는 다음 영업일 오전 9시에 열려요"} · 지금은 일반가로 살 수 있어요</p><a href="${KAKAO_FRIEND}" target="_blank" rel="noopener">카톡 채널 추가하고 특가 소식 받기</a>`;
+    box.innerHTML = `<p><b>오늘 특가 마감</b> ${dealLast(d) ? "오픈 이벤트 특가는 오늘로 끝나요 · 감사합니다" : "다음 특가는 다음 판매일 오전 9시에 열려요"} · 지금은 일반가로 살 수 있어요</p><a href="${KAKAO_FRIEND}" target="_blank" rel="noopener">카톡 채널 추가하고 특가 소식 받기</a>`;
   }
 }
 window.SHOP.deal = () => state.deal;
