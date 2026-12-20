@@ -1564,7 +1564,7 @@
   });
   $("#holList").addEventListener("click", async e => {
     const b = e.target.closest("[data-holdel]");
-    if (!b || !confirm(`${b.dataset.holdel} 휴무일을 뺄까요? 이날도 콩알금 주문을 받아요.`)) return;
+    if (!b || !confirm(`${b.dataset.holdel} 휴무일을 뺄까요? 이날은 평일이면 콩알금 주문을 받아요.`)) return;
     const { error } = await sb.from("shop_holidays").delete().eq("day", b.dataset.holdel);
     if (error) return fail(error);
     toast("휴무일에서 뺐어요"); loadHolidays();
