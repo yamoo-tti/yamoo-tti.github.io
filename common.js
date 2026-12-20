@@ -68,7 +68,7 @@
   const r100 = n => Math.round(n / 100) * 100;
   const r10 = n => Math.round(n / 10) * 10;
 
-  // 콩알금은 평일(월~금, 공휴일·휴무일 제외) 9시~18시(한국 시간)에만 팔고, 그 밖에는 '품절'로 보여 줌 (supabase bean_open 과 같은 규칙)
+  // 콩알금은 매일(주말 포함, 공휴일·휴무일 제외) 9시~18시(한국 시간)에만 팔고, 그 밖에는 '품절'로 보여 줌 (supabase bean_open 과 같은 규칙)
   //   손님에게는 판매 시간을 따로 알리지 않고 품절 → 재입고처럼 보이게 함 (매장이 바로 매입할 수 없는 시간의 시세 위험 방지)
   const BEAN_GROUP = "순금 콩알금";
   const isBean = p => !!p && p.opt_group === BEAN_GROUP;
@@ -103,8 +103,8 @@
   setInterval(loadLoss, 60000);
   const dealBlocked = p => !!p && (noDealIds.has(p.id) || lossIds.has(p.id));
   const beanOpen = () => {
-    const k = new Date(Date.now() + 9 * 3600 * 1000), d = k.getUTCDay(), h = k.getUTCHours();
-    return d >= 1 && d <= 5 && h >= 9 && h < 18 && !holidays.has(k.toISOString().slice(0, 10));
+    const k = new Date(Date.now() + 9 * 3600 * 1000), h = k.getUTCHours();
+    return h >= 9 && h < 18 && !holidays.has(k.toISOString().slice(0, 10)); // 2026-12-20부터 주말도 판매 (bean-weekend.sql)
   };
   // 상품 목록의 콩알금 품절 표시를 지금 시간에 맞춤 (관리자가 직접 켠 품절은 그대로 유지) — 목록을 불러올 때와 1분마다 호출
   //   + 금값 급등 자동 품절이 켜져 있으면 실버를 뺀 모든 상품을 품절로
