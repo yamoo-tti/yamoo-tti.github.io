@@ -1472,6 +1472,7 @@
     loadShop();
     loadLoss();
     loadHolidays();
+    loadGb();
     loadSurge();
   }
 
@@ -1568,6 +1569,71 @@
     const { error } = await sb.from("shop_holidays").delete().eq("day", b.dataset.holdel);
     if (error) return fail(error);
     toast("휴무일에서 뺐어요"); loadHolidays();
+  });
+  // 콩알금 하루 공동구매 (bean-groupbuy.sql)
+  let gbRows = [], gbSaved = [];
+  const gbToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  async function loadGb() {
+    const f = $("#gbForm");
+    const [q, l] = await Promise.all([sb.rpc("gb_quote"), sb.from("bean_gb").select("*").gte("day", gbToday()).order("day")]);
+    if (q.error || l.error) { $("#gbTable").innerHTML = `<tr><td class="muted">bean-groupbuy.sql 을 먼저 실행해 주세요</td></tr>`; f.querySelector("[type=submit]").disabled = true; return; }
+    f.querySelector("[type=submit]").disabled = false;
+    gbRows = q.data || []; gbSaved = l.data || [];
+    if (!f.day.value) f.day.value = gbToday();
+    renderGbTable(gbSaved.find(g => g.day === f.day.value));
+    const W = "일월화수목금토";
+    $("#gbList").innerHTML = gbSaved.length ? gbSaved.map(g => {
+      const n = Object.keys(g.prices || {}).length;
+      return `<li><b>${esc(g.day)} (${W[new Date(g.day + "T00:00:00").getDay()]})</b> ${n}개 중량 · ${g.qty ? `${g.qty}개 한정` : "수량 제한 없음"} · ${g.per ? `1인 ${g.per}개` : "1인 제한 없음"}<button type="button" data-gbedit="${esc(g.day)}" aria-label="고치기">✎</button><button type="button" data-gbdel="${esc(g.day)}" aria-label="빼기">×</button></li>`;
+    }).join("") : `<li class="muted">잡힌 공동구매가 없어요</li>`;
+  }
+  function renderGbTable(g) {
+    const f = $("#gbForm");
+    if (g) { f.qty.value = g.qty; f.per.value = g.per; }
+    const pr = (g && g.prices) || {};
+    $("#gbTable").innerHTML = `<tr><th>중량</th><th>지금 가격</th><th>원가</th><th>공구가 (원, 비우면 제외)</th><th>남는 금액</th></tr>` + gbRows.map(r => `
+      <tr data-gbrow="${esc(r.id)}"><td>${esc(r.name.replace("순금 콩알금 ", ""))}</td><td>${r.price != null ? won(r.price) : "-"}</td><td>${r.cost != null ? won(r.cost) : "-"}</td>
+      <td><input type="number" step="1000" min="0" name="gb_${esc(r.id)}" value="${pr[r.id] != null ? Number(pr[r.id]) : ""}" style="width:110px"></td><td data-gbm></td></tr>`).join("");
+    gbMargins();
+  }
+  function gbMargins() {
+    const f = $("#gbForm");
+    let loss = 0;
+    gbRows.forEach(r => {
+      const v = parseFloat(f["gb_" + r.id].value), td = f.querySelector(`[data-gbrow="${r.id}"] [data-gbm]`);
+      if (isNaN(v) || r.cost == null) { td.textContent = ""; return; }
+      const m = v - r.cost, pc = Math.round(m / r.cost * 1000) / 10;
+      if (m < 0) loss++;
+      td.innerHTML = `<b${m < 0 ? ' class="danger-text"' : ""}>${m < 0 ? "−" + won(-m) : won(m)}</b> <small>(${pc}%)</small>`;
+    });
+    $("#gbMeta").innerHTML = (loss ? `<b class="danger-text">지금 원가보다 싼 중량이 ${loss}개 있어요. 그대로 두면 그 중량은 공구가 열리지 않아요.</b> ` : "")
+      + "원가·남는 금액은 지금 시세 기준이에요. 그날 금값이 오르면 남는 금액이 줄어요 (원가 아래로 내려가면 그 중량은 자동 중지).";
+  }
+  $("#gbForm").addEventListener("input", e => { if (e.target.name && e.target.name.startsWith("gb_")) gbMargins(); });
+  $("#gbForm").day.addEventListener("change", e => renderGbTable(gbSaved.find(g => g.day === e.target.value)));
+  $("#gbFill").addEventListener("click", () => {
+    const f = $("#gbForm"), pct = parseFloat(f.pct.value) || 0;
+    gbRows.forEach(r => { if (r.price != null) f["gb_" + r.id].value = Math.floor(r.price * (1 - pct / 100) / 1000) * 1000; });
+    gbMargins();
+  });
+  $("#gbForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, prices = {};
+    gbRows.forEach(r => { const v = parseInt(f["gb_" + r.id].value, 10); if (v > 0) prices[r.id] = v; });
+    if (!Object.keys(prices).length) return toast("공구가를 하나 이상 넣어 주세요", true);
+    if (f.day.value < gbToday()) return toast("지난 날짜에는 만들 수 없어요", true);
+    const n = (v, max) => Math.min(max, Math.max(0, parseInt(v, 10) || 0));
+    const { error } = await sb.from("bean_gb").upsert({ day: f.day.value, prices, qty: n(f.qty.value, 1000), per: n(f.per.value, 99) });
+    if (error) return fail(error);
+    toast(`${f.day.value} 공동구매를 저장했어요`); loadGb();
+  });
+  $("#gbList").addEventListener("click", async e => {
+    const ed = e.target.closest("[data-gbedit]"), del = e.target.closest("[data-gbdel]");
+    if (ed) { $("#gbForm").day.value = ed.dataset.gbedit; renderGbTable(gbSaved.find(g => g.day === ed.dataset.gbedit)); return; }
+    if (!del || !confirm(`${del.dataset.gbdel} 공동구매를 뺄까요? 이미 들어온 공동구매 주문은 그대로예요.`)) return;
+    const { error } = await sb.from("bean_gb").delete().eq("day", del.dataset.gbdel);
+    if (error) return fail(error);
+    toast("공동구매를 뺐어요"); loadGb();
   });
   // 주문 · 입금 · 문자 설정 (shop_info)
   const SHOP_FIELDS = ["bank_name", "bank_account", "bank_holder", "pay_minutes", "delivery_fee", "owner_phone", "sms_sender"];

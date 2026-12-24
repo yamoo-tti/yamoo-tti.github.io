@@ -290,7 +290,10 @@
   let curDeal = false; // 콩알금 '특가로 구매'로 연 주문 (bean-deal.sql)
   const dealNow = () => (window.SHOP && window.SHOP.deal && window.SHOP.deal()) || null;
   // 이 주문에서 특가로 사는 개수 (1인 한도·남은 수량 안에서) — 서버 submit_order 와 같은 규칙
-  const dealQty = qty => { const d = dealNow(); return curDeal && d ? Math.max(0, Math.min(qty, d.per, d.left)) : 0; };
+  const dealQty = qty => { const d = dealNow(); return curDeal && d ? Math.max(0, Math.min(qty, d.per || 99, d.left)) : 0; };
+  // 1개당 할인 금액 (공동구매: 일반가 − 공구가 · 오픈 특가: 할인 금액)
+  const dealOff = (p, unit) => (window.SHOP && window.SHOP.dealOff ? window.SHOP.dealOff(p, unit) : null) || 0;
+  const dealName = () => ((dealNow() || {}).gb ? "공동구매 할인" : "오늘 한정 특가 할인");
   let orderOpts = $("#orderOpts");
   if (!orderOpts) { orderOpts = document.createElement("div"); orderOpts.id = "orderOpts"; orderOpts.className = "order-opts"; $("#orderInfo").before(orderOpts); }
 
@@ -301,8 +304,8 @@
     const fee = orderForm.receive.value === "delivery" ? Number(shopInfo.delivery_fee) || 0 : 0;
     const b = curDeal ? { coupon: null, cdisc: 0, pts: 0 } : calcBnf(orderForm, unit ? unit * qty : null, unit && coupOk(current) ? unit * qty : 0), disc = b.cdisc + b.pts;
     orderForm._bnf = b;
-    const dq = unit ? dealQty(qty) : 0, ddisc = dq * ((dealNow() || {}).add || 0);
-    $("#orderTotal").innerHTML = unit ? won(unit * qty - ddisc - disc + fee) + [fee ? `택배비 ${won(fee)} 포함` : "", ddisc ? `오늘 한정 특가 할인 ${won(ddisc)}${dq < qty ? ` (${dq}개)` : ""}` : "", disc ? `할인 ${won(disc)} 적용` : ""].filter(Boolean).map(t => `<small>${t}</small>`).join("") : "매장 문의";
+    const dq = unit ? dealQty(qty) : 0, ddisc = dq * dealOff(current, unit);
+    $("#orderTotal").innerHTML = unit ? won(unit * qty - ddisc - disc + fee) + [fee ? `택배비 ${won(fee)} 포함` : "", ddisc ? `${dealName()} ${won(ddisc)}${dq < qty ? ` (${dq}개)` : ""}` : "", disc ? `할인 ${won(disc)} 적용` : ""].filter(Boolean).map(t => `<small>${t}</small>`).join("") : "매장 문의";
     return unit ? unit * qty - ddisc - disc + fee : null;
   }
   orderForm.addEventListener("change", e => {
@@ -315,10 +318,11 @@
     window.YAMOO.trackView(p.id);
     current = p;
     const d = dealNow();
-    curDeal = !!(o.deal && d && d.left > 0 && Y.isBean(p) && !(d.min && Number(p.weight_g) < Number(d.min)) && !Y.dealBlocked(p));
-    const unit = window.SHOP.price(p);
+    const unit = window.SHOP.price(p), off = dealOff(p, unit);
+    curDeal = !!(o.deal && d && d.left > 0 && Y.isBean(p) && !(!d.gb && d.min && Number(p.weight_g) < Number(d.min)) && !Y.dealBlocked(p) && off > 0);
     const name = p.kind === "zodiac" ? `GBK 카드형 골드바 1g (${p.name})` : p.name;
     const priceTxt = !unit ? "가격 매장 문의"
+      : curDeal && d.gb ? `<s class="price-was">${won(unit)}</s> <b class="price-now">${window.SHOP.pctOff ? window.SHOP.pctOff(unit, off) : ""}${won(unit - off)}</b> / 개 · 오늘 공동구매가${d.per > 0 ? ` (1인 ${d.per}개)` : ""}`
       : curDeal ? (d.strike ? `<s class="price-was">${won(unit)}</s> <b class="price-now">${window.SHOP.pctOff ? window.SHOP.pctOff(unit, d.add) : ""}${won(unit - d.add)}</b> / 개 · 오늘 한정 특가 (1인 ${d.per}개)` : `오늘 한정가 <b>${won(unit - d.add)}</b> / 개 (1인 ${d.per}개) · 일반가 ${won(unit)}`)
       : won(unit) + " / 개 · 현재 시세 기준";
     $("#orderItem").innerHTML = `

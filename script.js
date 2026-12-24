@@ -273,6 +273,7 @@ const dealLast = d => !!(d && d.until) && new Date(Date.now() + 9 * 3600e3).toIS
 function renderDealBar(d, anyOpen) {
   const bar = document.getElementById("dealBar"), hero = document.getElementById("dealHero");
   const show = !!(d && anyOpen);
+  if (d && d.gb) return renderGbBar(d, show, bar, hero);
   if (bar) bar.hidden = !show;
   if (hero) hero.hidden = !(show && d.left > 0);
   if (!show) return;
@@ -291,6 +292,8 @@ function renderDeal(f, p, price, opts) {
   const box = f("deal"), d = state.deal, badge = f("dealbadge"), note = f("dealnote");
   renderDealBar(d, (opts || []).some(o => !o.sold_out));
   if (!box) return;
+  if (note && !(d && d.gb)) note.innerHTML = "특가는 <b>‘특가로 구매’</b>로 주문할 때만 적용돼요 · 장바구니에 담으면 일반가";
+  if (d && d.gb) return renderGb(f, p, price, opts, d);
   const ok = o => !(d && d.min && Number(o.weight_g) < Number(d.min)); // 특가 제외 중량 (bean_deal_min_g)
   const open = d && !p.sold_out && price != null && ok(p) && !window.YAMOO.dealBlocked(p); // 특가를 빼면 적자인 중량은 특가 숨김 (loss-block.sql)
   if (d && !p.sold_out && price != null && !ok(p) && d.left > 0) { // 0.1g 등 특가 제외 중량을 고른 경우
@@ -330,6 +333,75 @@ function renderDeal(f, p, price, opts) {
     box.className = "bean__deal is-closed";
     box.innerHTML = `<p><b>오늘 특가 마감</b> ${dealLast(d) ? "오픈 이벤트 특가는 오늘로 끝나요 · 감사합니다" : "다음 특가는 다음 판매일 오전 9시에 열려요"} · 지금은 일반가로 살 수 있어요</p><a href="${KAKAO_FRIEND}" target="_blank" rel="noopener">카톡 채널 추가하고 특가 소식 받기</a>`;
   }
+}
+/* ---------- 콩알금 하루 공동구매 (bean-groupbuy.sql · 관리자 > 시세 설정 '콩알금 공동구매') ----------
+   그날 하루 중량별 공구가 고정 · 최소 인원 없음 · 공구가가 원가보다 낮아지면 그 중량은 자동 중지(dealBlocked)
+   참여 인원은 실제 주문(취소 제외)만 셈 */
+// 1개당 할인 금액 (공동구매: 일반가 − 공구가 · 공구에 없는 중량은 null / 오픈 특가: 할인 금액)
+function dealOff(p, price) {
+  const d = state.deal;
+  if (!d || !p) return null;
+  if (!d.gb) return d.add;
+  const g = d.prices && d.prices[p.id];
+  if (g == null || price == null) return null;
+  return Math.max(0, price - Number(g));
+}
+window.SHOP.dealOff = dealOff;
+const gbDay = d => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec((d && d.day) || ""); return m ? `${+m[1]}/${+m[2]}` : "오늘"; };
+function renderGbBar(d, show, bar, hero) {
+  if (bar) bar.hidden = !show;
+  if (hero) hero.hidden = !(show && d.left > 0);
+  if (!show) return;
+  const joined = d.buyers > 0 ? `<em>${d.buyers}명 참여</em>` : "";
+  if (d.left > 0) {
+    if (bar) bar.innerHTML = `<span class="evbar__g"><b>공동구매</b>콩알금 <strong>오늘 하루 공동구매</strong></span><span class="evbar__g">공구가 고정 · 오후 6시 마감${joined}<u>지금 보기 ›</u></span>`;
+    if (hero) hero.innerHTML = `<b>공동구매</b> 오늘(${gbDay(d)}) 하루만 콩알금 공동구매 ›`;
+  } else if (bar) {
+    bar.innerHTML = `<span class="evbar__g"><b>공동구매</b>오늘 콩알금 공동구매 <strong>수량 마감</strong></span><span class="evbar__g">감사합니다${joined}<u>콩알금 보기 ›</u></span>`;
+  }
+}
+function renderGb(f, p, price, opts, d) {
+  const box = f("deal"), badge = f("dealbadge"), note = f("dealnote"), buy = f("buy"), Y = window.YAMOO;
+  const inGb = o => d.prices && d.prices[o.id] != null;
+  const off = dealOff(p, price);
+  const open = !p.sold_out && price != null && off > 0 && !Y.dealBlocked(p) && d.left > 0;
+  if (badge) badge.hidden = !open;
+  if (note) { note.hidden = !open; note.innerHTML = "공구가는 <b>‘공동구매가로 구매’</b>로 주문할 때만 적용돼요 · 장바구니에 담으면 일반가"; }
+  if (p.sold_out || price == null) { box.hidden = true; return; }
+  box.hidden = false;
+  const el = (opts || []).filter(inGb);
+  const names = el.map(o => Y.optLabel(o)).join(" · ");
+  const limit = [d.qty > 0 ? `선착순 <strong>${d.qty}개</strong>` : "수량 제한 없음", d.per > 0 ? `<strong>1인 ${d.per}개</strong>` : ""].filter(Boolean).join(" · ");
+  if (d.left <= 0) {
+    box.className = "bean__deal is-closed";
+    box.innerHTML = `<p><b>오늘 공동구매 마감</b> 준비한 수량이 모두 나갔어요 · 지금은 일반가로 살 수 있어요</p><a href="${KAKAO_FRIEND}" target="_blank" rel="noopener">카톡 채널 추가하고 다음 공동구매 소식 받기</a>`;
+    return;
+  }
+  if (!open) {
+    box.className = "bean__deal is-closed";
+    const why = !inGb(p) ? "이 중량은 오늘 공동구매 상품이 아니에요"
+      : Y.dealBlocked(p) ? "금값이 많이 올라 이 중량의 공동구매는 일찍 마감됐어요"
+      : "지금은 시세가 내려서 일반가가 공구가보다 싸요";
+    box.innerHTML = `<p><b>오늘 공동구매</b> ${why} · 일반가로 살 수 있어요${names && !inGb(p) ? ` (공동구매: ${esc(names)})` : ""}</p>`;
+    return;
+  }
+  const gp = price - off, hot = d.qty > 0 && d.left <= d.qty / 2;
+  box.className = "bean__deal";
+  if (badge) badge.textContent = `공동구매 −${won(off)}`;
+  const tag = d.qty > 0 ? `${hot ? "마감 임박 · " : ""}${d.left}개 남음` : d.buyers > 0 ? `지금까지 ${d.buyers}명 참여` : "오늘 하루만";
+  box.innerHTML = `
+    <div class="bean__deal-head"><span class="bean__deal-tag">공동구매</span><b>오늘 하루 콩알금 공동구매</b><em${hot ? "" : ` class="is-calm"`}>${tag}</em></div>
+    <p class="bean__deal-big">공구가 <strong>${won(gp)}</strong> · 일반가보다 <u>${won(off)} 저렴</u></p>
+    <ul class="bean__deal-rules">
+      <li><b>기간</b><span><strong>${gbDay(d)} 하루</strong> · 오후 6시 마감</span></li>
+      <li><b>가격</b><span>오늘 하루 <strong>고정</strong> · 금값이 많이 오르면 원가 보호를 위해 일찍 마감될 수 있어요</span></li>
+      <li><b>적용 상품</b><span>순금 콩알금 ${esc(names)}</span></li>
+      <li><b>수량</b><span>${limit} · 최소 인원 없이 진행 (주문 순서대로 발송)</span></li>
+      <li><b>받는 방법</b><span>아래 <strong>‘공동구매가로 구매’</strong> 버튼으로 주문 · 장바구니는 일반가 · 쿠폰과 함께 사용 불가</span></li>
+    </ul>`;
+  f("price").innerHTML = `<s class="price-was">${won(price)}</s><span class="price-now">${pctOff(price, off)}${won(gp)}</span><small class="bean__off">오늘 공동구매가</small>`;
+  buy.innerHTML = `공동구매가로 구매 <small>−${won(off)}</small>`;
+  buy.dataset.deal = "1";
 }
 window.SHOP.deal = () => state.deal;
 window.SHOP.reloadDeal = loadDeal;
