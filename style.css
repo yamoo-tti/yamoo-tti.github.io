@@ -1245,3 +1245,7 @@ ul, ol { padding: 0; list-style: none; }
 .bean--dark .bean__sum strong .price-now, .bean--dark .price-pct { color: #ff6b6b; }
 .bean--dark .price-was { text-decoration-color: #ff6b6b; color: #a39a8a; }
 .bean__sum .bean__off { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #c0392b; }
+
+/* 순금 시세 흐름: 맨 아래 따로 (2026-12-24) · 그래프가 숨겨지면 구역도 숨김 */
+.section--trend .trend { margin-top: 0; }
+.section--trend:has(#trend[hidden]) { display: none; }
